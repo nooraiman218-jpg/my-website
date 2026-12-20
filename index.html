@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOUR — A journey from C++ to Python</title>
+<meta name="description" content="NOUR is a programming education and course booking platform. Travel from C++ to Python through five live tracks, and reserve your seat in seconds.">
+
+<!-- Fonts: elegant serif for display, clean sans for UI, mono for small labels -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Tailwind (CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+        colors: { cream: '#F4EADB', espresso: '#1A120A', roast: '#120C06', gold: '#E8C77F', amber: '#A86B12', umber: '#23180C' },
+      },
+    },
+  };
+  document.documentElement.classList.add('js');
+</script>
+
+<style>
+  /* =========================================================
+     1. TOKENS — the journey palette is rewritten by JS as you scroll
+     ========================================================= */
+  :root {
+    --bg: #060A14; --bg2: #13233F; --ink: #E9EEF6; --muted: #9AAAC2; --accent: #8FB4E8;
+    --accent-rgb: 143,180,232; --ink-rgb: 233,238,246;
+    --nav-ink: #E9EEF6; --nav-bg: #060A14; --nav-glass: rgba(233,238,246,.06); --nav-line: rgba(233,238,246,.14);
+    --gx: clamp(24px, 6vw, 96px);                 /* page gutter */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);       /* the one easing curve used everywhere */
+    --slow: 1.4s;
+  }
+  html { scroll-snap-type: y proximity; }
+  body { margin: 0; background: #F4EADB; color: #23180C; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  ::selection { background: rgba(var(--accent-rgb), .35); }
+  :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+
+  /* =========================================================
+     2. INTRO VEIL
+     ========================================================= */
+  #veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #060A14; color: #E9EEF6;
+          transition: opacity 1.6s var(--ease), visibility 1.6s; animation: veilFailsafe 0s 4.5s forwards; }
+  #veil.gone { opacity: 0; visibility: hidden; }
+  #veil .word { animation: veilIn 1.6s var(--ease) both; }
+  @keyframes veilIn { from { opacity: 0; letter-spacing: .4em; filter: blur(6px); } }
+  .veil-line { width: 140px; height: 1px; margin: 24px auto 0; background: rgba(233,238,246,.18); position: relative; overflow: hidden; }
+  .veil-line::after { content: ''; position: absolute; inset: 0; background: #8FB4E8; transform: scaleX(0); transform-origin: left; animation: veilLoad 1.4s var(--ease) .2s forwards; }
+  @keyframes veilLoad { to { transform: scaleX(1); } }
+  @keyframes veilFailsafe { to { visibility: hidden; opacity: 0; } }
+
+  /* =========================================================
+     3. NAVBAR (floating glass)
+     ========================================================= */
+  .navbar { background: var(--nav-glass); border: 1px solid var(--nav-line); color: var(--nav-ink);
+            -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+            transition: background-color 1s var(--ease), color 1s var(--ease), border-color 1s var(--ease); }
+  .nav-link { position: relative; color: inherit; opacity: .7; transition: opacity .8s var(--ease); }
+  .nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform 1s var(--ease); }
+  .nav-link:hover, .nav-link.is-current { opacity: 1; }
+  .nav-link:hover::after, .nav-link.is-current::after { transform: scaleX(1); }
+  .nav-pill { background: var(--nav-ink); color: var(--nav-bg); transition: background-color 1s var(--ease), color 1s var(--ease), opacity .6s var(--ease); }
+  .nav-pill:hover { opacity: .88; }
+
+  /* =========================================================
+     4. THE JOURNEY — one sticky stage driven by vertical scroll
+     ========================================================= */
+  #journey { position: relative; height: calc(var(--n, 5) * 100vh); height: calc(var(--n, 5) * 100svh); }
+  .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
+  .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; color: var(--ink);
+           background: radial-gradient(120% 85% at 50% 42%, var(--bg2) 0%, var(--bg) 62%); }
+  .stage::after { /* film grain */
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  #ambient { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .glow { position: absolute; left: 50%; top: 44%; width: 80vmin; height: 80vmin; border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none;
+          background: radial-gradient(circle, rgba(var(--accent-rgb), .18) 0%, rgba(var(--accent-rgb), 0) 64%); animation: breathe 12s var(--ease) infinite alternate; }
+  @keyframes breathe { to { transform: translate(-50%,-50%) scale(1.1); opacity: .8; } }
+
+  /* Slides */
+  .slide { position: absolute; inset: 0; }
+  .giant-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: translateY(-6svh); }
+  .giant { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; line-height: .84; letter-spacing: -.045em; white-space: nowrap;
+           font-size: calc(min(27vw, 40svh) * var(--s, 1)); color: var(--ink); padding: .06em .04em; will-change: transform, opacity, filter; }
+  .giant em { font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: -.02em; }
+  .giant .sup { font-size: .26em; font-style: italic; font-weight: 400; letter-spacing: 0; color: var(--accent); vertical-align: top; margin-left: .12em; position: relative; top: .35em; }
+
+  .label { position: absolute; top: clamp(104px, 15svh, 150px); left: var(--gx); font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+
+  .copy { position: absolute; left: var(--gx); bottom: clamp(44px, 10svh, 112px); width: min(420px, calc(100% - 2 * var(--gx) - 24px)); }
+  .copy h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: clamp(2.5rem, 4vw, 3.5rem); line-height: .98; letter-spacing: -.02em; margin: 0 0 14px; }
+  .copy h2 em { font-style: italic; color: var(--accent); }
+  .copy p { font-weight: 300; font-size: clamp(15px, 1.1vw, 17px); line-height: 1.75; color: var(--muted); margin: 0 0 28px; }
+  /* gentle staggered entrance of the active slide's copy */
+  .copy > * { opacity: 0; transform: translateY(18px); transition: opacity var(--slow) var(--ease), transform var(--slow) var(--ease); }
+  .slide.is-active .copy > * { opacity: 1; transform: none; }
+  .slide.is-active .copy > :nth-child(2) { transition-delay: .12s; }
+  .slide.is-active .copy > :nth-child(3) { transition-delay: .24s; }
+
+  /* The one button per language */
+  .book-btn { display: inline-flex; align-items: center; gap: 12px; height: 52px; padding: 0 26px; border-radius: 999px; border: 0; cursor: pointer;
+              background: var(--ink); color: var(--bg); font: 500 14px/1 Inter, sans-serif; letter-spacing: .01em;
+              transition: box-shadow 1s var(--ease), opacity .8s var(--ease); }
+  .book-btn:hover { box-shadow: 0 18px 40px -18px rgba(var(--accent-rgb), .8); }
+  .book-btn svg { transition: transform 1s var(--ease); }
+  .book-btn:hover svg { transform: translateY(3px); }
+
+  /* Side progress dots */
+  .dots { position: absolute; right: clamp(14px, 2.6vw, 40px); top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; gap: 4px; }
+  .sdot { position: relative; width: 28px; height: 28px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+  .sdot i { display: block; width: 5px; height: 5px; border-radius: 99px; background: var(--ink); opacity: .28; transition: height 1.2s var(--ease), opacity 1.2s var(--ease); }
+  .sdot:hover i { opacity: .6; }
+  .sdot.is-active i { height: 20px; opacity: .9; }
+  .sdot span { position: absolute; right: 34px; top: 50%; transform: translate(6px, -50%); white-space: nowrap; font: 500 10.5px 'JetBrains Mono', monospace; letter-spacing: .18em;
+               text-transform: uppercase; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .9s var(--ease), transform .9s var(--ease); }
+  .sdot:hover span, .sdot:focus-visible span { opacity: .75; transform: translate(0, -50%); }
+
+  /* First-slide scroll hint */
+  .cue { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px;
+         font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); pointer-events: none; transition: opacity 1s var(--ease); }
+  .cue b { display: block; width: 1px; height: 40px; background: linear-gradient(var(--muted), transparent); transform-origin: top; animation: cue 2.6s var(--ease) infinite; }
+  @keyframes cue { 0% { transform: scaleY(0); opacity: 1; } 70% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+  @media (max-width: 767px) {
+    .giant-wrap { transform: translateY(-12svh); }
+    .giant { font-size: calc(min(30vw, 34svh) * var(--s, 1)); }
+    .label { top: 100px; }
+    .cue { display: none; }
+  }
+
+  /* =========================================================
+     5. ROADMAP + BOOKING
+     ========================================================= */
+  .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity 1.6s var(--ease), transform 1.6s var(--ease); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .road-row { position: relative; }
+  .road-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: rgba(35,24,12,.14); transform: scaleX(0); transform-origin: left; transition: transform 1.8s var(--ease); }
+  .road-row.in::before { transform: scaleX(1); }
+
+  .orb { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 35%, rgba(232,199,127,.28), rgba(232,199,127,0) 68%); animation: float 20s var(--ease) infinite alternate; }
+  @keyframes float { to { transform: translate3d(24px, -40px, 0) scale(1.05); } }
+
+  .field { position: relative; }
+  .field input, .field select { width: 100%; background: transparent; border: 0; border-bottom: 1px solid rgba(244,234,219,.22); border-radius: 0; padding: 26px 0 12px;
+                                color: #F4EADB; font: 400 17px Inter, sans-serif; outline: none; transition: border-color .9s var(--ease); -webkit-appearance: none; appearance: none; }
+  .field select { cursor: pointer; padding-right: 28px; }
+  .field select option { color: #1A120A; }
+  .field .chev { position: absolute; right: 2px; bottom: 16px; color: #BFAE90; pointer-events: none; }
+  .field label { position: absolute; left: 0; top: 26px; color: #BFAE90; font-size: 16px; pointer-events: none; transition: all .9s var(--ease); }
+  .field input:focus, .field select:focus { border-color: #E8C77F; }
+  .field input:focus + label, .field input:not(:placeholder-shown) + label, .field select + label { top: 0; font: 500 10.5px 'JetBrains Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: #E8C77F; }
+  .field [aria-invalid="true"] { border-color: #F2A08A; }
+  .field.flash select { border-color: #E8C77F; }
+  .err { min-height: 18px; margin: 6px 0 10px; font-size: 12.5px; color: #F2A08A; }
+  .submit { width: 100%; height: 58px; border: 0; border-radius: 999px; background: #E8C77F; color: #1A120A; font: 500 15px Inter, sans-serif; cursor: pointer;
+            transition: background-color .9s var(--ease), box-shadow 1s var(--ease); }
+  .submit:hover { background: #F2D899; box-shadow: 0 20px 44px -20px rgba(232,199,127,.8); }
+
+  .check circle, .check path { fill: none; stroke: #E8C77F; stroke-linecap: round; stroke-linejoin: round; }
+  .check circle { stroke-width: 1.2; stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw 1.6s var(--ease) forwards; }
+  .check path { stroke-width: 1.8; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 1s var(--ease) .8s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .swap-in { animation: swapIn 1.4s var(--ease) both; }
+  @keyframes swapIn { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+
+<body>
+
+<!-- ============ INTRO VEIL ============ -->
+<div id="veil" aria-hidden="true">
+  <div class="text-center">
+    <div class="word font-serif text-5xl md:text-6xl tracking-[.14em]">NOUR<span class="italic text-[#8FB4E8]">.</span></div>
+    <div class="veil-line"></div>
+  </div>
+</div>
+
+<!-- ============ NAVBAR ============ -->
+<header id="nav" class="fixed inset-x-0 top-3 md:top-5 z-50 px-3 md:px-6">
+  <div class="navbar mx-auto max-w-6xl h-14 md:h-16 rounded-full flex items-center justify-between pl-5 md:pl-7 pr-2">
+    <a href="#journey" class="flex items-center gap-2.5 no-underline" style="color: inherit" aria-label="NOUR, home">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="16" r="15" stroke="currentColor" stroke-opacity=".35"></circle>
+        <path d="M10 22V10l12 12V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <span class="font-serif text-[24px] leading-none tracking-[.14em]">NOUR</span>
+    </a>
+    <nav aria-label="Main" class="hidden md:flex items-center gap-10 text-[14px] font-medium">
+      <a class="nav-link no-underline" href="#journey" data-sec="journey">Languages</a>
+      <a class="nav-link no-underline" href="#roadmap" data-sec="roadmap">Roadmap</a>
+      <a class="nav-link no-underline" href="#book" data-sec="book">Book</a>
+    </nav>
+    <a href="#book" class="nav-pill no-underline inline-flex items-center h-10 md:h-12 px-5 md:px-6 rounded-full text-[13.5px] font-medium">Book a seat</a>
+  </div>
+</header>
+
+<main>
+  <h1 class="sr-only">NOUR — learn programming, from C++ to Python, and book your course</h1>
+
+  <!-- ============ THE JOURNEY ============ -->
+  <section id="journey" aria-label="The language journey">
+    <div class="stage" id="stage">
+      <div class="glow" aria-hidden="true"></div>
+      <canvas id="ambient" aria-hidden="true"></canvas>
+      <div id="slides"><!-- rendered from LANGS --></div>
+      <nav class="dots" id="dots" aria-label="Languages"><!-- rendered from LANGS --></nav>
+      <div class="cue" id="cue" aria-hidden="true">Scroll<b></b></div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section id="roadmap" class="relative bg-cream text-umber px-6 md:px-[96px] pt-32 md:pt-44 pb-28 md:pb-40">
+    <div class="max-w-5xl mx-auto">
+      <div class="reveal mb-16 md:mb-24">
+        <p class="font-mono text-[11px] tracking-[.22em] uppercase text-[#6E5A40] mb-6">The Roadmap</p>
+        <h2 class="font-serif font-medium text-[44px] md:text-[76px] leading-[.95] tracking-[-.02em] m-0">Five chapters.<br><em class="italic text-amber">One fluent you.</em></h2>
+      </div>
+      <ol id="roadList" class="list-none m-0 p-0"><!-- rendered from LANGS --></ol>
+    </div>
+  </section>
+
+  <!-- ============ BOOKING ============ -->
+  <section id="book" class="relative bg-espresso text-cream px-6 py-32 md:py-44 overflow-hidden">
+    <div class="orb" style="width: 460px; height: 460px; left: -140px; top: 6%;" aria-hidden="true"></div>
+    <div class="orb" style="width: 280px; height: 280px; right: 4%; bottom: 8%; animation-delay: -8s;" aria-hidden="true"></div>
+
+    <div class="relative max-w-xl mx-auto text-center">
+      <div class="reveal">
+        <p class="font-mono text-[11px] tracking-[.22em] uppercase text-gold mb-6">Reservations</p>
+        <h2 class="font-serif font-medium text-[52px] md:text-[84px] leading-[.92] tracking-[-.02em] m-0">Reserve your <em class="italic text-gold">seat.</em></h2>
+        <p class="mt-6 text-[17px] leading-[1.75] font-light text-[#D6C6A8]">Three details. We'll take care of the rest.</p>
+      </div>
+
+      <div id="bookCard" class="reveal mt-14 text-left">
+        <form id="bookForm" novalidate>
+          <div class="field">
+            <input id="f-name" name="name" type="text" placeholder=" " autocomplete="name" required aria-describedby="err-name">
+            <label for="f-name">Name</label>
+          </div>
+          <p class="err" id="err-name" aria-live="polite"></p>
+
+          <div class="field">
+            <input id="f-email" name="email" type="email" placeholder=" " autocomplete="email" required aria-describedby="err-email">
+            <label for="f-email">Email</label>
+          </div>
+          <p class="err" id="err-email" aria-live="polite"></p>
+
+          <div class="field" id="langField">
+            <select id="f-lang" name="lang" required aria-describedby="err-lang"><!-- rendered from LANGS --></select>
+            <label for="f-lang">Language</label>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+          </div>
+          <p class="err" id="err-lang" aria-live="polite"></p>
+
+          <button type="submit" class="submit mt-6">Reserve my seat</button>
+          <p class="mt-5 text-center text-[13px] text-[#BFAE90]">No payment today. We'll confirm your cohort by email.</p>
+        </form>
+
+        <div id="bookDone" class="hidden text-center py-4" tabindex="-1" aria-live="polite">
+          <svg class="check mx-auto" width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"></circle><path d="M21 33l7 7 15-16"></path></svg>
+          <h3 class="font-serif font-medium text-[40px] md:text-[52px] leading-[1] tracking-[-.02em] mt-8 mb-0">You're in, <em class="italic text-gold" id="doneName"></em>.</h3>
+          <p class="mt-5 text-[16px] leading-[1.75] font-light text-[#D6C6A8]">Your <span id="doneLang" class="text-cream"></span> seat is reserved. Details are on their way to <span id="doneEmail" class="text-cream"></span>.</p>
+          <button type="button" id="bookAgain" class="mt-10 h-12 px-6 rounded-full border border-cream/25 bg-transparent text-cream text-[14px] cursor-pointer hover:bg-cream/10 transition-colors">Book another</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="bg-roast text-[#CDBB9C] px-6 md:px-[96px] py-12">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div class="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4">
+      <span class="font-serif text-[28px] text-cream tracking-[.14em]">NOUR<span class="italic text-gold">.</span></span>
+      <span class="text-[13px]">From C++ to Python, beautifully.</span>
+    </div>
+    <nav aria-label="Footer" class="flex flex-wrap gap-7 text-[13.5px]">
+      <a href="#journey" class="no-underline text-[#CDBB9C] hover:text-cream">Languages</a>
+      <a href="#roadmap" class="no-underline text-[#CDBB9C] hover:text-cream">Roadmap</a>
+      <a href="#book" class="no-underline text-[#CDBB9C] hover:text-cream">Book</a>
+      <a href="#privacy" class="no-underline text-[#CDBB9C] hover:text-cream">Privacy</a>
+    </nav>
+    <span class="text-[13px]">© <span id="year"></span> NOUR</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     CONFIG — edit languages, copy, palettes and glyphs here.
+     Slides, dots, roadmap, the booking dropdown and the ambient
+     backgrounds are all generated from this array.
+     ========================================================= */
+  const LANGS = [
+    {
+      key: 'cpp', name: 'C++', giant: 'C<em>++</em>', scale: 1,
+      title: 'The <em>Foundation.</em>',
+      desc: 'Where it all begins: memory, pointers and raw performance. Learn how machines truly think.',
+      chapter: 'Foundation', outcome: 'Memory, pointers and data structures, closing with a performance-tuned command-line project.',
+      glyphs: ['0x1F', '0xFF', '01', '10', '*ptr', '&ref', '::', '<<', 'int', 'new'],
+      palette: { bg: '#060A14', bg2: '#13233F', ink: '#E9EEF6', muted: '#9AAAC2', accent: '#8FB4E8' },
+    },
+    {
+      key: 'web', name: 'HTML & CSS', giant: 'HTML<span class="sup">&amp; CSS</span>', scale: .78,
+      title: 'The <em>Canvas.</em>',
+      desc: 'Structure and style. Shape the first thing every user sees, pixel by deliberate pixel.',
+      chapter: 'Interface', outcome: 'Semantic markup, Grid and Flexbox layout, and a responsive portfolio you will actually ship.',
+      glyphs: ['<div>', '</>', '<h1>', '.class', '#id', 'rem', 'px', 'grid', 'flex'],
+      palette: { bg: '#130B1A', bg2: '#2E1736', ink: '#F5EAF0', muted: '#BEA8B7', accent: '#F08A6C' },
+    },
+    {
+      key: 'js', name: 'JavaScript', giant: 'J<em>S</em>', scale: 1,
+      title: 'The <em>Motion.</em>',
+      desc: 'Bring pages to life. Logic, interaction and the living language of the modern web.',
+      chapter: 'Interaction', outcome: 'The DOM, events, async logic and APIs, culminating in an interactive web application.',
+      glyphs: ['=>', '()', '{ }', '[ ]', 'async', 'await', '===', '.then', 'let'],
+      palette: { bg: '#120F08', bg2: '#30270F', ink: '#F6EFDD', muted: '#BDB192', accent: '#F2C14E' },
+    },
+    {
+      key: 'sql', name: 'SQL', giant: 'S<em>Q</em>L', scale: 1,
+      title: 'The <em>Memory.</em>',
+      desc: 'Every application remembers. Query, join and shape data with quiet precision.',
+      chapter: 'Data', outcome: 'Schemas, joins, indexing and transactions, then designing and querying a real-world database.',
+      glyphs: ['SELECT', 'JOIN', 'WHERE', '*', 'id', 'GROUP BY', '∑', 'NULL', 'INDEX'],
+      palette: { bg: '#061517', bg2: '#0F3132', ink: '#E7F3EF', muted: '#97B7AE', accent: '#6FD1B0' },
+    },
+    {
+      key: 'py', name: 'Python', giant: 'Pyth<em>o</em>n', scale: .78,
+      title: 'The <em>Mastery.</em>',
+      desc: 'Clarity meets power. Automation, data and AI, written almost like prose.',
+      chapter: 'Mastery', outcome: 'Automation, data analysis and an introduction to AI, brought together in a capstone project.',
+      glyphs: ['def', '>>>', 'import', 'self', 'yield', '__init__', 'with', '#'],
+      palette: { bg: '#F4EADB', bg2: '#E9D2A8', ink: '#23180C', muted: '#6B563B', accent: '#A86B12' },
+    },
+  ];
+
+  const ESPRESSO = { bg: '#1A120A', ink: '#F4EADB' };   // navbar colours over the booking section
+  const FOLLOW = 0.06;          // how quickly the visuals catch up with the scroll (lower = calmer)
+  const GLIDE_MS = 1600;        // duration of dot / button / nav glides
+
+  /* ---------- helpers ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const N = LANGS.length;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeSine = t => -(Math.cos(Math.PI * t) - 1) / 2;   // soft in-out for colour blending
+  const easeOut = t => 1 - Math.pow(1 - t, 4);              // ≈ cubic-bezier(0.22, 1, 0.36, 1)
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mixRGB = (a, b, t) => a.map((v, i) => Math.round(lerp(v, b[i], t)));
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  LANGS.forEach(l => { l.rgb = Object.fromEntries(Object.entries(l.palette).map(([k, v]) => [k, hex(v)])); });
+
+  /* =========================================================
+     RENDER
+     ========================================================= */
+  const downSVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+
+  $('#slides').innerHTML = LANGS.map((l, k) => `
+    <article class="slide" data-k="${k}" aria-label="${k + 1} of ${N}: ${esc(l.name)}">
+      <div class="giant-wrap" aria-hidden="true"><div class="giant" style="--s:${l.scale}">${l.giant}</div></div>
+      <div class="label">${String(k + 1).padStart(2, '0')} — ${esc(l.name)}</div>
+      <div class="copy">
+        <h2>${l.title}</h2>
+        <p>${l.desc}</p>
+        <button type="button" class="book-btn" data-book="${l.key}">Book ${esc(l.name)} ${downSVG}</button>
+      </div>
+    </article>`).join('');
+
+  $('#dots').innerHTML = LANGS.map((l, k) =>
+    `<button type="button" class="sdot" data-to="${k}" aria-label="${esc(l.name)}"><span>${esc(l.name)}</span><i></i></button>`).join('');
+
+  $('#roadList').innerHTML = LANGS.map((l, k) => `
+    <li class="road-row reveal grid grid-cols-[48px_1fr] md:grid-cols-[110px_1fr_1.3fr] gap-x-6 md:gap-x-12 gap-y-3 items-baseline py-10 md:py-12">
+      <span class="font-serif italic text-[34px] md:text-[52px] leading-none text-amber">${String(k + 1).padStart(2, '0')}</span>
+      <div>
+        <p class="font-mono text-[10.5px] tracking-[.22em] uppercase text-[#6E5A40] mb-2">${l.chapter}</p>
+        <h3 class="font-serif font-medium text-[32px] md:text-[42px] leading-none tracking-[-.01em] m-0">${esc(l.name)}</h3>
+      </div>
+      <p class="col-start-2 md:col-start-auto text-[16px] leading-[1.75] font-light text-[#5B4A33] m-0">${l.outcome}</p>
+    </li>`).join('');
+
+  $('#f-lang').innerHTML = '<option value="" disabled selected>Choose a language</option>' +
+    LANGS.map(l => `<option value="${l.key}">${esc(l.name)}</option>`).join('') +
+    '<option value="all">The full journey, C++ to Python</option>';
+
+  /* =========================================================
+     GLIDE — one smooth, interruptible scroll used by every
+     dot, button and anchor (snap is paused while gliding)
+     ========================================================= */
+  let glideRaf = 0;
+  function glideTo(y) {
+    cancelAnimationFrame(glideRaf);
+    y = clamp(y, 0, document.documentElement.scrollHeight - innerHeight);
+    if (reduced) { scrollTo(0, y); return; }
+    const from = scrollY, dist = y - from, dur = clamp(GLIDE_MS * Math.sqrt(Math.abs(dist) / innerHeight) * .7, 700, 2200);
+    const html = document.documentElement; html.style.scrollSnapType = 'none';
+    let t0 = 0;
+    const step = now => {
+      t0 = t0 || now;
+      const t = Math.min(1, (now - t0) / dur);
+      scrollTo(0, from + dist * easeOut(t));
+      if (t < 1) glideRaf = requestAnimationFrame(step); else html.style.scrollSnapType = '';
+    };
+    glideRaf = requestAnimationFrame(step);
+  }
+  const stopGlide = () => { if (glideRaf) { cancelAnimationFrame(glideRaf); glideRaf = 0; document.documentElement.style.scrollSnapType = ''; } };
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, stopGlide, { passive: true }));
+  const topOf = el => el.getBoundingClientRect().top + scrollY;
+
+  /* =========================================================
+     JOURNEY: scroll position → progress p (0 … N-1)
+     ========================================================= */
+  const journey = $('#journey'), stage = $('#stage'), book = $('#book'), cue = $('#cue');
+  const slides = $$('.slide');
+  const parts = slides.map(s => ({ el: s, giant: $('.giant', s), copy: $('.copy', s), label: $('.label', s) }));
+  const root = document.documentElement;
+  journey.style.setProperty('--n', N);
+
+  let unit = innerHeight, top0 = 0, target = 0, p = 0, lastP = -1, active = -1, overDark = null, lastT = 0;
+  let intro = reduced ? 1 : 0, introStart = 0;
+  const cur = { accent: LANGS[0].rgb.accent, ink: LANGS[0].rgb.ink };
+
+  const snaps = LANGS.map(() => { const d = document.createElement('div'); d.className = 'snap'; journey.appendChild(d); return d; });
+
+  function measure() {
+    unit = stage.offsetHeight;
+    top0 = topOf(journey);
+    snaps.forEach((s, k) => { s.style.top = (k * unit) + 'px'; });
+    readScroll();
+  }
+  function readScroll() {
+    target = clamp((scrollY - top0) / unit, 0, N - 1);
+    const dark = book.getBoundingClientRect().top < 44;
+    if (dark !== overDark) { overDark = dark; lastP = -1; }
+  }
+
+  function applyPalette() {
+    const i = Math.floor(p), j = Math.min(i + 1, N - 1), t = easeSine(p - i);
+    const A = LANGS[i].rgb, B = LANGS[j].rgb, c = {};
+    for (const key of ['bg', 'bg2', 'ink', 'muted', 'accent']) c[key] = mixRGB(A[key], B[key], t);
+    cur.accent = c.accent; cur.ink = c.ink;
+    root.style.setProperty('--bg', rgb(c.bg));
+    root.style.setProperty('--bg2', rgb(c.bg2));
+    root.style.setProperty('--ink', rgb(c.ink));
+    root.style.setProperty('--muted', rgb(c.muted));
+    root.style.setProperty('--accent', rgb(c.accent));
+    root.style.setProperty('--accent-rgb', c.accent.join(','));
+    root.style.setProperty('--ink-rgb', c.ink.join(','));
+    const navInk = overDark ? hex(ESPRESSO.ink) : c.ink, navBg = overDark ? hex(ESPRESSO.bg) : c.bg;
+    root.style.setProperty('--nav-ink', rgb(navInk));
+    root.style.setProperty('--nav-bg', rgb(navBg));
+    root.style.setProperty('--nav-glass', rgba(navInk, .07));
+    root.style.setProperty('--nav-line', rgba(navInk, .15));
+  }
+
+  // Calm cross-fade: the outgoing word drifts up and softens, the incoming one rises into focus.
+  function applySlides() {
+    const introE = easeOut(intro);
+    parts.forEach((s, k) => {
+      const d = p - k, ad = Math.abs(d);
+      if (ad > 1) { s.el.style.visibility = 'hidden'; return; }
+      s.el.style.visibility = 'visible';
+      const fade = easeSine(clamp(1 - ad * 1.7, 0, 1));   // dissolve through: old word leaves before the new one settles
+      const rise = k === 0 ? (1 - introE) * 40 : 0;
+      s.giant.style.transform = `translate3d(0, ${(-d * unit * .12 + rise).toFixed(1)}px, 0) scale(${(1 - ad * .05).toFixed(4)})`;
+      s.giant.style.opacity = (fade * (k === 0 ? introE : 1)).toFixed(3);
+      s.giant.style.filter = ad > .02 ? `blur(${(ad * 6).toFixed(2)}px)` : 'none';
+      const cf = clamp(1 - ad * 1.8, 0, 1);
+      s.copy.style.transform = `translate3d(0, ${(-d * 40).toFixed(1)}px, 0)`;
+      s.copy.style.opacity = cf.toFixed(3);
+      s.label.style.opacity = cf.toFixed(3);
+    });
+    cue.style.opacity = clamp(1 - p * 4, 0, 1) * (intro >= 1 ? 1 : 0);
+  }
+
+  function setActive(k) {
+    if (k === active) return;
+    active = k;
+    slides.forEach((s, i) => {
+      const on = i === k;
+      s.classList.toggle('is-active', on && intro > .3);
+      if (on) { s.removeAttribute('inert'); s.removeAttribute('aria-hidden'); }
+      else { s.setAttribute('inert', ''); s.setAttribute('aria-hidden', 'true'); }
+    });
+    $$('.sdot').forEach((d, i) => { d.classList.toggle('is-active', i === k); if (i === k) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+  }
+
+  function frame(now) {
+    const dt = lastT ? Math.min(4, (now - lastT) / 16.67) : 1; lastT = now;
+    if (!introStart && document.body.classList.contains('ready')) introStart = now;
+    if (introStart && intro < 1) {
+      intro = Math.min(1, (now - introStart) / 2000);
+      lastP = -1;
+      if (intro > .3 && active >= 0) slides[active].classList.add('is-active');
+    }
+    // frame-rate independent easing toward the scroll position
+    p = reduced ? target : p + (target - p) * (1 - Math.pow(1 - FOLLOW, dt));
+    if (Math.abs(target - p) < .0003) p = target;
+    if (p !== lastP) { applyPalette(); applySlides(); setActive(Math.round(p)); Ambient.dirty = true; lastP = p; }
+    Ambient.render(dt);
+    requestAnimationFrame(frame);
+  }
+
+  /* =========================================================
+     AMBIENT CANVAS — five quiet moods, cross-faded by scroll
+     ========================================================= */
+  const Ambient = (() => {
+    const cv = $('#ambient'), ctx = cv.getContext('2d');
+    let W = 0, H = 0, t = 0, visible = true;
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    let glyphs = [], nodes = [], boxes = [], orbs = [], cells = [];
+
+    function spawnGlyph(anywhere) {
+      const lk = Math.round(p);
+      return { x: rnd(0, W), y: anywhere ? rnd(0, H) : H + 30, z: rnd(.35, 1), vx: rnd(-.04, .04), vy: rnd(-.16, -.04), g: pick(LANGS[lk].glyphs), lang: lk, a: 0, max: rnd(.5, 1) };
+    }
+    function init() {
+      const small = W < 768;
+      glyphs = Array.from({ length: small ? 18 : 36 }, () => { const g = spawnGlyph(true); g.a = g.max; return g; });
+      nodes = Array.from({ length: small ? 20 : 34 }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.12, .12), vy: rnd(-.12, .12) }));
+      boxes = Array.from({ length: small ? 6 : 10 }, () => ({ x: rnd(0, W), y: rnd(0, H), w: rnd(60, 220), h: rnd(40, 150), r: rnd(-.4, .4), vr: rnd(-.001, .001), vy: rnd(-.08, -.02), z: rnd(.4, 1) }));
+      orbs = Array.from({ length: small ? 9 : 15 }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(18, 110), vy: rnd(-.18, -.04), ph: rnd(0, 6.28) }));
+      cells = Array.from({ length: 12 }, () => ({ r: Math.floor(rnd(0, 30)), c: Math.floor(rnd(0, 8)), ph: rnd(0, 6.28) }));
+    }
+    function resize() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      init(); api.dirty = true;
+    }
+
+    function cpp(w, acc, ink, dt) {            // memory nodes over an address grid
+      const gs = 64, off = (t * 4) % gs;
+      ctx.strokeStyle = rgba(ink, .03 * w); ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = -off; x < W; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (let y = -off; y < H; y += gs) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
+      for (const n of nodes) { n.x += n.vx * dt; n.y += n.vy * dt; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; }
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 170) { ctx.strokeStyle = rgba(acc, (1 - d / 170) * .18 * w); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      ctx.fillStyle = rgba(acc, .5 * w);
+      for (const n of nodes) ctx.fillRect(n.x - 1.5, n.y - 1.5, 3, 3);
+    }
+    function web(w, acc, ink, dt) {            // drifting layout boxes
+      ctx.lineWidth = 1; ctx.font = '10px "JetBrains Mono", monospace';
+      for (const b of boxes) {
+        b.r += b.vr * dt; b.y += b.vy * dt; if (b.y + b.h < -40) { b.y = H + 40; b.x = rnd(0, W); }
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+        ctx.strokeStyle = rgba(acc, .16 * w * b.z); ctx.setLineDash([4, 6]); ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.setLineDash([]);
+        ctx.fillStyle = rgba(ink, .18 * w * b.z); ctx.fillText('div', -b.w / 2 + 6, -b.h / 2 - 6);
+        ctx.restore();
+      }
+    }
+    function js(w, acc) {                      // slow event waves with sparks
+      for (let i = 0; i < 3; i++) {
+        const base = H * (.32 + i * .17), amp = 50 + i * 22, f = .0035 + i * .0012, sp = .3 + i * .15;
+        const Y = x => base + Math.sin(x * f + t * sp + i) * amp;
+        ctx.strokeStyle = rgba(acc, .12 * w); ctx.lineWidth = 1; ctx.beginPath();
+        for (let x = 0; x <= W; x += 14) x ? ctx.lineTo(x, Y(x)) : ctx.moveTo(x, Y(x));
+        ctx.stroke();
+        for (let s = 0; s < 4; s++) {
+          const x = (t * (50 + i * 18) + s * W / 4) % W, y = Y(x);
+          ctx.fillStyle = rgba(acc, .1 * w); ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill();
+          ctx.fillStyle = rgba(acc, .7 * w); ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.283); ctx.fill();
+        }
+      }
+    }
+    function sql(w, acc, ink) {                // gently scrolling table rows
+      const rh = 46, cw = W / 8, off = (t * 8) % rh, span = H + rh;
+      ctx.strokeStyle = rgba(ink, .05 * w); ctx.lineWidth = 1; ctx.beginPath();
+      for (let y = -off; y < H; y += rh) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      for (let x = cw; x < W; x += cw) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      ctx.stroke();
+      for (const c of cells) {
+        const y = (((c.r * rh - off) % span) + span) % span - rh;
+        ctx.fillStyle = rgba(acc, (.5 + .5 * Math.sin(t * 1 + c.ph)) * .13 * w); ctx.fillRect(c.c * cw + 1, y + 1, cw - 2, rh - 2);
+      }
+    }
+    function py(w, acc, ink, dt) {             // golden bokeh + serpentine ribbon
+      for (const o of orbs) {
+        o.y += o.vy * dt; if (o.y + o.r < 0) { o.y = H + o.r; o.x = rnd(0, W); }
+        const x = o.x + Math.sin(t * .3 + o.ph) * 20;
+        const g = ctx.createRadialGradient(x, o.y, 0, x, o.y, o.r);
+        g.addColorStop(0, rgba(acc, .2 * w)); g.addColorStop(1, rgba(acc, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, o.y, o.r, 0, 6.283); ctx.fill();
+      }
+      for (let s = 0; s < 2; s++) {
+        ctx.strokeStyle = rgba(s ? acc : ink, (s ? .24 : .08) * w); ctx.lineWidth = s ? 1.3 : 1; ctx.beginPath();
+        for (let x = 0; x <= W; x += 12) {
+          const y = H * .64 + Math.sin(x * .006 + t * .35 + s * Math.PI) * 46 * Math.sin(x * .0016 + t * .15);
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    const LAYERS = [cpp, web, js, sql, py];
+
+    const api = {
+      dirty: true,
+      render(dt) {
+        if (!visible || document.hidden) return;
+        if (reduced && !api.dirty) return;
+        api.dirty = false;
+        const step = reduced ? 0 : dt;
+        t += step / 60;
+        mouse.x += (mouse.tx - mouse.x) * .03; mouse.y += (mouse.ty - mouse.y) * .03;
+        ctx.clearRect(0, 0, W, H);
+        const acc = cur.accent, ink = cur.ink;
+        LAYERS.forEach((fn, k) => {
+          const w = easeSine(Math.max(0, 1 - Math.abs(p - k)));
+          if (w < .01) return;
+          ctx.save(); ctx.translate(mouse.x * 14, mouse.y * 10); fn(w, acc, ink, step); ctx.restore();
+        });
+        const lk = Math.round(p);
+        ctx.textAlign = 'center';
+        for (let i = 0; i < glyphs.length; i++) {
+          const g = glyphs[i];
+          g.x += g.vx * step; g.y += g.vy * step * (.6 + g.z);
+          if (g.lang !== lk) g.a -= .012 * (reduced ? 100 : step);
+          else g.a = Math.min(g.max, g.a + .006 * (reduced ? 200 : step));
+          if (g.a <= 0 || g.y < -40) { glyphs[i] = spawnGlyph(g.a <= 0); continue; }
+          ctx.font = `${Math.round(10 + g.z * 8)}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = rgba(acc, g.a * .28 * g.z);
+          ctx.fillText(g.g, g.x + mouse.x * 30 * g.z, g.y + mouse.y * 20 * g.z);
+        }
+      },
+      resize,
+      setVisible(v) { visible = v; api.dirty = true; },
+      pointer(e) { mouse.tx = (e.clientX / innerWidth - .5) * 2; mouse.ty = (e.clientY / innerHeight - .5) * 2; },
+    };
+    return api;
+  })();
+
+  /* =========================================================
+     INTERACTIONS
+     ========================================================= */
+  document.addEventListener('click', e => {
+    const dot = e.target.closest('[data-to]');
+    if (dot) { glideTo(top0 + Number(dot.dataset.to) * unit); return; }
+    const bk = e.target.closest('[data-book]');
+    if (bk) { pickLanguage(bk.dataset.book); glideTo(topOf(book)); return; }
+    const a = e.target.closest('a[href^="#"]');
+    if (a && a.getAttribute('href').length > 1) {
+      const el = $(a.getAttribute('href')); if (!el) return;
+      e.preventDefault(); glideTo(topOf(el));
+      history.replaceState(null, '', a.getAttribute('href'));
+    }
+  });
+  if (matchMedia('(pointer: fine)').matches && !reduced) addEventListener('pointermove', Ambient.pointer, { passive: true });
+
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+  }), { threshold: .15, rootMargin: '0px 0px -6% 0px' });
+  $$('.reveal').forEach(el => io.observe(el));
+
+  const secIO = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) $$('.nav-link').forEach(a => a.classList.toggle('is-current', a.dataset.sec === en.target.id));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  ['journey', 'roadmap', 'book'].forEach(id => secIO.observe($('#' + id)));
+  new IntersectionObserver(([en]) => Ambient.setVisible(en.isIntersecting)).observe(stage);
+
+  /* =========================================================
+     BOOKING — name, email, language, done
+     ========================================================= */
+  const form = $('#bookForm'), done = $('#bookDone'), langSel = $('#f-lang');
+  function pickLanguage(key) {
+    if (form.classList.contains('hidden')) resetForm();
+    langSel.value = key;
+    langSel.setAttribute('aria-invalid', 'false'); $('#err-lang').textContent = '';
+    const f = $('#langField'); f.classList.add('flash'); setTimeout(() => f.classList.remove('flash'), 1800);
+  }
+  const rules = {
+    name: v => v.trim().length >= 2 || 'Please enter your name.',
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) || 'Please enter a valid email address.',
+    lang: v => !!v || 'Please choose a language.',
+  };
+  function check(el) {
+    const res = rules[el.name](el.value), msg = res === true ? '' : res;
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    $('#err-' + el.name).textContent = msg;
+    return !msg;
+  }
+  ['name', 'email'].forEach(n => form.elements[n].addEventListener('blur', e => { if (e.target.value) check(e.target); }));
+  langSel.addEventListener('change', () => check(langSel));
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const els = ['name', 'email', 'lang'].map(n => form.elements[n]);
+    const bad = els.filter(el => !check(el));
+    if (bad.length) { bad[0].focus(); return; }
+    const data = { name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), lang: langSel.value };
+    // 👉 Send `data` to your backend here, e.g. fetch('/api/reservations', { method: 'POST', body: JSON.stringify(data) })
+    $('#doneName').textContent = data.name.split(' ')[0];
+    $('#doneEmail').textContent = data.email;
+    $('#doneLang').textContent = langSel.options[langSel.selectedIndex].text;
+    form.classList.add('hidden');
+    done.classList.remove('hidden', 'swap-in'); void done.offsetWidth; done.classList.add('swap-in');
+    done.focus({ preventScroll: true });
+  });
+  function resetForm() {
+    form.reset(); $$('.err', form).forEach(x => { x.textContent = ''; });
+    $$('[aria-invalid]', form).forEach(x => x.setAttribute('aria-invalid', 'false'));
+    done.classList.add('hidden'); form.classList.remove('hidden', 'swap-in'); void form.offsetWidth; form.classList.add('swap-in');
+  }
+  $('#bookAgain').addEventListener('click', () => { resetForm(); form.elements.name.focus({ preventScroll: true }); });
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  $('#year').textContent = new Date().getFullYear();
+  addEventListener('scroll', readScroll, { passive: true });
+  addEventListener('resize', () => { measure(); Ambient.resize(); });
+  measure(); Ambient.resize();
+  if ('ResizeObserver' in window) {
+    let raf = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { measure(); Ambient.resize(); }); }).observe(stage);
+    new ResizeObserver(() => measure()).observe(document.body);
+  }
+  requestAnimationFrame(frame);
+
+  let lifted = false;
+  const lift = () => {
+    if (lifted) return; lifted = true;
+    const veil = $('#veil');
+    document.body.classList.add('ready');
+    if (!veil) return;
+    if (reduced) { veil.remove(); return; }
+    veil.classList.add('gone');
+    veil.addEventListener('transitionend', () => veil.remove(), { once: true });
+  };
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(lift, reduced ? 0 : 1300));
+  setTimeout(lift, 3500); // safety net if fonts never resolve
+})();
+</script>
+</body>
+</html>
