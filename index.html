@@ -60,17 +60,55 @@
   @keyframes veilFailsafe { to { visibility: hidden; opacity: 0; } }
 
   /* =========================================================
-     3. NAVBAR (floating glass)
+     3. NAVIGATION: "Minimal top morph". Only the word MENU; it unfolds
+        into a row of links with no background, and the page goes calm.
      ========================================================= */
-  .navbar { background: var(--nav-glass); border: 1px solid var(--nav-line); color: var(--nav-ink);
-            -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
-            transition: background-color 1s var(--ease), color 1s var(--ease), border-color 1s var(--ease); }
-  .nav-link { position: relative; color: inherit; opacity: .7; transition: opacity .8s var(--ease); }
-  .nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform 1s var(--ease); }
-  .nav-link:hover, .nav-link.is-current { opacity: 1; }
-  .nav-link:hover::after, .nav-link.is-current::after { transform: scaleX(1); }
-  .nav-pill { background: var(--nav-ink); color: var(--nav-bg); transition: background-color 1s var(--ease), color 1s var(--ease), opacity .6s var(--ease); }
-  .nav-pill:hover { opacity: .88; }
+  .mm { position: fixed; z-index: 60; top: calc(clamp(40px, 8svh, 72px) - 15px); right: var(--gx); display: flex; align-items: center; gap: 28px; color: var(--nav-ink); transition: color 1s var(--ease); }
+  .mm-btn { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0; background: none; border: 0; color: inherit; cursor: pointer;
+            font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .22em; }
+  .mm-bars { position: relative; width: 18px; height: 7px; }
+  .mm-bars::before, .mm-bars::after { content: ''; position: absolute; left: 0; right: 0; height: 1.3px; background: currentColor; transition: transform .9s var(--ease), top .9s var(--ease); }
+  .mm-bars::before { top: 0; } .mm-bars::after { top: 5.7px; }
+  .mm.open .mm-bars::before { top: 2.85px; transform: rotate(45deg); }
+  .mm.open .mm-bars::after { top: 2.85px; transform: rotate(-45deg); }
+  .mm-btn .t2, .mm.open .mm-btn .t1 { display: none; }
+  .mm.open .mm-btn .t2 { display: inline; }
+
+  .mm-links { order: -1; position: relative; display: flex; align-items: center; gap: 22px; visibility: hidden; transition: visibility 0s .9s; }
+  .mm.open .mm-links { visibility: visible; transition: visibility 0s; }
+  .mm-links::after { content: ''; position: absolute; left: 0; right: -140px; bottom: 4px; height: 1px; background: currentColor; opacity: .2;
+                     transform: scaleX(0); transform-origin: right; transition: transform 1s var(--ease); }
+  .mm.open .mm-links::after { transform: scaleX(1); }
+  .mm-links a { color: inherit; text-decoration: none; white-space: nowrap; opacity: 0; transform: translateX(14px);
+                transition: opacity .4s var(--ease), transform .6s var(--ease); }
+  .mm.open .mm-links a { transform: none; transition: opacity .8s var(--ease) calc(.08s + var(--i) * .05s), transform 1s var(--ease) calc(.08s + var(--i) * .05s); }
+  .mm.open .mm-links a.lang { opacity: .55; }
+  .mm.open .mm-links a.lang:hover, .mm.open .mm-links a.lang.is-on { opacity: 1; }
+  .mm-links .lang { font: 500 18px/1 'Cormorant Garamond', Georgia, serif; letter-spacing: -.005em; }
+  .mm-links .sep { width: 1px; height: 14px; background: currentColor; opacity: .25; }
+  .mm-links .more { font: 400 13px Inter, sans-serif; }
+  .mm.open .mm-links .more { opacity: .75; }
+  .mm.open .mm-links .more:hover { opacity: 1; }
+  .mm-links .seat { padding: 8px 15px; border-radius: 999px; background: var(--nav-ink); color: var(--nav-bg); font-weight: 500; transition: background-color 1s var(--ease), color 1s var(--ease), opacity .8s var(--ease), transform 1s var(--ease); }
+  .mm.open .mm-links .seat { opacity: 1; }
+
+  /* the calm background: everything behind the menu fades back */
+  .giant-wrap, #roadmap > *, #book > * { transition: opacity 1s var(--ease); }
+  body.mm-calm .giant-wrap { opacity: .1; }
+  body.mm-calm #roadmap > *, body.mm-calm #book > * { opacity: .1; }
+  .dots { transition: opacity .8s var(--ease); }
+  body.mm-calm .dots { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 899px) {
+    .mm { align-items: flex-start; }
+    .mm-links { position: absolute; top: 56px; right: 0; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .mm-links::after, .mm-links .sep { display: none; }
+    .mm-links .lang { font-size: 27px; line-height: 1.12; }
+    .mm-links .more { font-size: 15px; margin-top: 8px; }
+    .mm-links .seat { margin-top: 4px; padding: 11px 20px; font-size: 14px; }
+    .mm-links a { transform: translateY(-8px); }
+  }
+  @media (max-width: 767px) { .mm { top: 21px; } .copy { transition: filter 1s var(--ease); } body.mm-calm .copy { filter: opacity(.3); } }
 
   /* =========================================================
      4. THE JOURNEY — one sticky stage driven by vertical scroll
@@ -188,6 +226,21 @@
     <div class="veil-line"></div>
   </div>
 </div>
+
+<!-- ============ NAVIGATION (minimal top morph) ============ -->
+<nav class="mm" id="mm" aria-label="Main">
+  <button type="button" class="mm-btn" id="mmBtn" aria-expanded="false" aria-controls="mmLinks"><span class="t1">MENU</span><span class="t2">CLOSE</span><span class="mm-bars" aria-hidden="true"></span></button>
+  <div class="mm-links" id="mmLinks">
+    <a href="#journey" class="lang" data-slide="0" style="--i:0">C++</a>
+    <a href="#journey" class="lang" data-slide="1" style="--i:1">HTML</a>
+    <a href="#journey" class="lang" data-slide="2" style="--i:2">JS</a>
+    <a href="#journey" class="lang" data-slide="3" style="--i:3">SQL</a>
+    <a href="#journey" class="lang" data-slide="4" style="--i:4">Python</a>
+    <span class="sep" aria-hidden="true"></span>
+    <a href="#roadmap" class="more" style="--i:5">Roadmap</a>
+    <a href="#book" class="more seat" style="--i:6">Book a seat &rarr;</a>
+  </div>
+</nav>
 
 <main>
   <h1 class="sr-only">NOUR — learn programming, from C++ to Python, and book your course</h1>
@@ -477,6 +530,7 @@
   function setActive(k) {
     if (k === active) return;
     active = k;
+    $$('.mm-links .lang').forEach((a, i) => { a.classList.toggle('is-on', i === k); if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     slides.forEach((s, i) => {
       const on = i === k;
       s.classList.toggle('is-active', on && intro > .3);
@@ -640,7 +694,23 @@
   /* =========================================================
      INTERACTIONS
      ========================================================= */
+  const mm = $('#mm'), mmBtn = $('#mmBtn');
+  let mmOpen = false;
+  function setMenu(open) {
+    if (open === mmOpen) return;
+    mmOpen = open;
+    mm.classList.toggle('open', open);
+    document.body.classList.toggle('mm-calm', open);
+    mmBtn.setAttribute('aria-expanded', open);
+  }
+  mmBtn.addEventListener('click', () => setMenu(!mmOpen));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && mmOpen) { setMenu(false); mmBtn.focus(); } });
+  document.addEventListener('pointerdown', e => { if (mmOpen && !mm.contains(e.target)) setMenu(false); });
+
   document.addEventListener('click', e => {
+    if (e.target.closest('.mm-links a')) setMenu(false);
+    const slideLink = e.target.closest('.mm-links [data-slide]');
+    if (slideLink) { e.preventDefault(); glideTo(top0 + Number(slideLink.dataset.slide) * unit); return; }
     const dot = e.target.closest('[data-to]');
     if (dot) { glideTo(top0 + Number(dot.dataset.to) * unit); return; }
     const bk = e.target.closest('[data-book]');
