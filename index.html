@@ -60,47 +60,17 @@
   @keyframes veilFailsafe { to { visibility: hidden; opacity: 0; } }
 
   /* =========================================================
-     3. PAGE DROP NAVIGATION: one button; a full page drops from the top
+     3. NAVBAR (floating glass)
      ========================================================= */
-  .drop-btn { position: fixed; top: max(20px, env(safe-area-inset-top)); right: var(--gx); z-index: 70; display: flex; align-items: center; gap: 10px;
-              height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; color: var(--nav-ink); background: var(--nav-glass); border: 1px solid var(--nav-line);
-              -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
-              font: 500 11.5px 'JetBrains Mono', monospace; letter-spacing: .2em;
-              transition: color 1s var(--ease), background-color 1s var(--ease), border-color 1s var(--ease); }
-  .drop-btn .bars { position: relative; width: 18px; height: 8px; }
-  .drop-btn .bars::before, .drop-btn .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 2px; background: currentColor; transition: transform .9s var(--ease), top .9s var(--ease); }
-  .drop-btn .bars::before { top: 0; } .drop-btn .bars::after { top: 6.5px; }
-  body.drop-open .drop-btn { color: #E9EEF6; background: rgba(233,238,246,.08); border-color: rgba(233,238,246,.16); }
-  body.drop-open .drop-btn .bars::before { top: 3.25px; transform: rotate(45deg); }
-  body.drop-open .drop-btn .bars::after { top: 3.25px; transform: rotate(-45deg); }
-
-  #drop { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto; color: #E9EEF6;
-          background: radial-gradient(120% 80% at 80% 0%, rgba(var(--accent-rgb), .16), transparent 60%), #070B16;
-          clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path 1.1s var(--ease), visibility 0s 1.1s; }
-  body.drop-open #drop { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 1.1s var(--ease), visibility 0s; }
-  .drop-inner { width: 100%; max-width: 1200px; margin: auto; padding: 104px var(--gx) 48px; display: grid; gap: 48px; grid-template-columns: 1fr; }
-  @media (min-width: 900px) { .drop-inner { grid-template-columns: 1.5fr 1fr; align-items: end; } }
-  .drop-k { font: 500 10.5px 'JetBrains Mono', monospace; letter-spacing: .22em; text-transform: uppercase; color: rgba(233,238,246,.45); margin: 0 0 18px; }
-  .drop-langs { list-style: none; margin: 0; padding: 0; }
-  .drop-langs a { display: flex; align-items: baseline; gap: 22px; padding: 6px 0; color: rgba(233,238,246,.55); text-decoration: none;
-                  font: 500 clamp(40px, 7vw, 84px)/1.08 'Cormorant Garamond', Georgia, serif; letter-spacing: -.01em; transition: color .6s var(--ease), transform .8s var(--ease); }
-  .drop-langs a small { font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .2em; color: rgba(233,238,246,.4); min-width: 22px; }
-  .drop-langs a:hover, .drop-langs a.is-on { color: #E9EEF6; }
-  .drop-langs a:hover { transform: translateX(10px); }
-  .drop-langs a em { font-style: italic; transition: color .6s var(--ease); }
-  .drop-langs a.is-on em { color: var(--c); }
-  .drop-langs a.is-on small::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--c); vertical-align: middle; box-shadow: 0 0 10px var(--c); }
-  .drop-side { display: grid; gap: 28px; }
-  .drop-links a { display: block; width: fit-content; padding: 6px 0; color: rgba(233,238,246,.7); text-decoration: none; font: 400 22px/1.3 'Cormorant Garamond', Georgia, serif; transition: color .5s var(--ease); }
-  .drop-links a:hover, .drop-links a.is-on { color: #E9EEF6; }
-  .drop-book { display: inline-flex; align-items: center; gap: 10px; width: fit-content; padding: 14px 26px; border-radius: 999px; background: #E9EEF6; color: #070B16;
-               font: 600 14px Inter, sans-serif; text-decoration: none; transition: transform .6s var(--ease), background-color .5s var(--ease); }
-  .drop-book:hover { transform: scale(1.04); background: #fff; }
-  .drop-tag { margin: 0; font-size: 13px; color: rgba(233,238,246,.45); }
-  /* items fall into place after the page drops */
-  #drop .fall { opacity: 0; transform: translateY(-22px); transition: opacity .9s var(--ease), transform 1.1s var(--ease); }
-  body.drop-open #drop .fall { opacity: 1; transform: none; transition-delay: calc(.25s + var(--i, 0) * .06s); }
-  @media (prefers-reduced-motion: reduce) { #drop, body.drop-open #drop, #drop .fall { transition: none; } }
+  .navbar { background: var(--nav-glass); border: 1px solid var(--nav-line); color: var(--nav-ink);
+            -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+            transition: background-color 1s var(--ease), color 1s var(--ease), border-color 1s var(--ease); }
+  .nav-link { position: relative; color: inherit; opacity: .7; transition: opacity .8s var(--ease); }
+  .nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: currentColor; transform: scaleX(0); transition: transform 1s var(--ease); }
+  .nav-link:hover, .nav-link.is-current { opacity: 1; }
+  .nav-link:hover::after, .nav-link.is-current::after { transform: scaleX(1); }
+  .nav-pill { background: var(--nav-ink); color: var(--nav-bg); transition: background-color 1s var(--ease), color 1s var(--ease), opacity .6s var(--ease); }
+  .nav-pill:hover { opacity: .88; }
 
   /* =========================================================
      4. THE JOURNEY — one sticky stage driven by vertical scroll
@@ -219,32 +189,6 @@
   </div>
 </div>
 
-<!-- ============ PAGE DROP NAVIGATION ============ -->
-<button type="button" class="drop-btn" id="dropBtn" aria-expanded="false" aria-controls="drop"><span class="drop-txt">MENU</span><span class="bars" aria-hidden="true"></span></button>
-<div id="drop" role="dialog" aria-modal="true" aria-label="Menu">
-  <div class="drop-inner">
-    <div>
-      <p class="drop-k fall" style="--i:0">The journey</p>
-      <ul class="drop-langs">
-        <li class="fall" style="--i:0"><a href="#cpp" data-nav="cpp" data-slide="0" style="--c:#8FB4E8"><small>01</small><span>C<em>++</em></span></a></li>
-        <li class="fall" style="--i:1"><a href="#html" data-nav="html" data-slide="1" style="--c:#F08A6C"><small>02</small><span>HTML <em>&amp; CSS</em></span></a></li>
-        <li class="fall" style="--i:2"><a href="#js" data-nav="js" data-slide="2" style="--c:#F2C14E"><small>03</small><span>Java<em>Script</em></span></a></li>
-        <li class="fall" style="--i:3"><a href="#sql" data-nav="sql" data-slide="3" style="--c:#6FD1B0"><small>04</small><span>S<em>QL</em></span></a></li>
-        <li class="fall" style="--i:4"><a href="#python" data-nav="python" data-slide="4" style="--c:#E0A53C"><small>05</small><span>Pyth<em>on</em></span></a></li>
-      </ul>
-    </div>
-    <div class="drop-side">
-      <div class="drop-links fall" style="--i:5">
-        <p class="drop-k">More</p>
-        <a href="#roadmap" data-nav="roadmap">Roadmap</a>
-        <a href="#info" data-nav="info">Info</a>
-      </div>
-      <a href="#book" class="drop-book fall" style="--i:6">Book a seat <span aria-hidden="true">&rarr;</span></a>
-      <p class="drop-tag fall" style="--i:7">From C++ to Python, beautifully.</p>
-    </div>
-  </div>
-</div>
-
 <main>
   <h1 class="sr-only">NOUR — learn programming, from C++ to Python, and book your course</h1>
 
@@ -319,7 +263,7 @@
 </main>
 
 <!-- ============ FOOTER ============ -->
-<footer id="info" class="bg-roast text-[#CDBB9C] px-6 md:px-[96px] py-12">
+<footer class="bg-roast text-[#CDBB9C] px-6 md:px-[96px] py-12">
   <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
     <div class="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4">
       <span class="font-serif text-[28px] text-cream tracking-[.14em]">NOUR<span class="italic text-gold">.</span></span>
@@ -485,18 +429,8 @@
     snaps.forEach((s, k) => { s.style.top = (k * unit) + 'px'; });
     readScroll();
   }
-  let navOn = null;
   function readScroll() {
     target = clamp((scrollY - top0) / unit, 0, N - 1);
-    const mid = innerHeight * .5, foot = $('#info');
-    const on = foot.getBoundingClientRect().top < innerHeight - 40 ? 'info' : book.getBoundingClientRect().top < mid ? ''
-             : $('#roadmap').getBoundingClientRect().top < mid ? 'roadmap'
-             : ['cpp', 'html', 'js', 'sql', 'python'][Math.round(target)] || '';
-    if (on !== navOn) {
-      navOn = on;
-      $$('[data-nav]').forEach(a => { const y = a.dataset.nav === on; a.classList.toggle('is-on', y);
-        if (y) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-    }
     const dark = book.getBoundingClientRect().top < 44;
     if (dark !== overDark) { overDark = dark; lastP = -1; }
   }
@@ -706,36 +640,7 @@
   /* =========================================================
      INTERACTIONS
      ========================================================= */
-  const dropBtn = $('#dropBtn'), drop = $('#drop');
-  let dropOpen = false;
-  const setMenu = open => {
-    if (open === dropOpen) return;
-    dropOpen = open;
-    document.body.classList.toggle('drop-open', open);
-    dropBtn.setAttribute('aria-expanded', open);
-    $('.drop-txt', dropBtn).textContent = open ? 'CLOSE' : 'MENU';
-    root.style.overflow = open ? 'hidden' : '';
-    if (open) setTimeout(() => ($('a.is-on', drop) || $('a', drop)).focus({ preventScroll: true }), 400);
-  };
-  dropBtn.addEventListener('click', () => setMenu(!dropOpen));
-  addEventListener('keydown', e => {
-    if (!dropOpen) return;
-    if (e.key === 'Escape') { setMenu(false); dropBtn.focus(); }
-    if (e.key === 'Tab') {                          // keep focus inside the open menu
-      const f = [dropBtn, ...drop.querySelectorAll('a')], i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-
   document.addEventListener('click', e => {
-    if (e.target.closest('#drop a')) setMenu(false);
-    const slideLink = e.target.closest('a[data-slide]');
-    if (slideLink) {
-      e.preventDefault();
-      glideTo(top0 + Number(slideLink.dataset.slide) * unit);
-      history.replaceState(null, '', slideLink.getAttribute('href')); return;
-    }
     const dot = e.target.closest('[data-to]');
     if (dot) { glideTo(top0 + Number(dot.dataset.to) * unit); return; }
     const bk = e.target.closest('[data-book]');
