@@ -118,7 +118,17 @@
   .stage::after { /* film grain */
     content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  #ambient { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ambient { position: absolute; inset: 0; width: 100%; height: 100%;
+    /* clear zones: the big title in the centre, the copy + button bottom-left */
+    -webkit-mask-image: radial-gradient(ellipse 44% 27% at 50% 44%, transparent 55%, #000 100%), radial-gradient(ellipse 32% 28% at 20% 78%, transparent 50%, #000 100%);
+            mask-image: radial-gradient(ellipse 44% 27% at 50% 44%, transparent 55%, #000 100%), radial-gradient(ellipse 32% 28% at 20% 78%, transparent 50%, #000 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  @media (max-width: 767px) {
+    #ambient {
+      -webkit-mask-image: radial-gradient(ellipse 62% 19% at 50% 38%, transparent 50%, #000 100%), radial-gradient(ellipse 75% 24% at 40% 81%, transparent 50%, #000 100%);
+              mask-image: radial-gradient(ellipse 62% 19% at 50% 38%, transparent 50%, #000 100%), radial-gradient(ellipse 75% 24% at 40% 81%, transparent 50%, #000 100%);
+    }
+  }
   .glow { position: absolute; left: 50%; top: 44%; width: 80vmin; height: 80vmin; border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none;
           background: radial-gradient(circle, rgba(var(--accent-rgb), .18) 0%, rgba(var(--accent-rgb), 0) 64%); animation: breathe 12s var(--ease) infinite alternate; }
   @keyframes breathe { to { transform: translate(-50%,-50%) scale(1.1); opacity: .8; } }
@@ -559,24 +569,37 @@
      AMBIENT CANVAS — five quiet moods, cross-faded by scroll
      ========================================================= */
   const Ambient = (() => {
+    /* A whisper of a background: very low opacity, few elements, slow motion,
+       and nothing ever behind the text (see the CSS mask on #ambient). */
     const cv = $('#ambient'), ctx = cv.getContext('2d');
-    let W = 0, H = 0, t = 0, visible = true;
+    let W = 0, H = 0, t = 0, visible = true, small = false;
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const pick = a => a[Math.floor(Math.random() * a.length)];
-    let glyphs = [], nodes = [], boxes = [], orbs = [], cells = [];
 
-    function spawnGlyph(anywhere) {
-      const lk = Math.round(p);
-      return { x: rnd(0, W), y: anywhere ? rnd(0, H) : H + 30, z: rnd(.35, 1), vx: rnd(-.04, .04), vy: rnd(-.16, -.04), g: pick(LANGS[lk].glyphs), lang: lk, a: 0, max: rnd(.5, 1) };
-    }
+    // 3–4 quiet code tokens per language, tucked near the edges
+    const TOKENS = [
+      ['*ptr', '&ref', '0xFF', 'int'],
+      ['<div>', '.class', 'flex', '</>'],
+      ['=>', 'async', '{ }', 'let'],
+      ['SELECT', 'JOIN', 'id', 'NULL'],
+      ['def', 'self', '>>>', 'import'],
+    ];
+    const SPOTS = {   // fractions of the viewport, outside every clear zone
+      wide:  [[.05, .38], [.63, .1], [.9, .8], [.67, .93]],
+      small: [[.1, .2], [.82, .17], [.86, .55]],
+    };
+    let nodes = [], boxes = [], orbs = [], cells = [];
+
     function init() {
-      const small = W < 768;
-      glyphs = Array.from({ length: small ? 18 : 36 }, () => { const g = spawnGlyph(true); g.a = g.max; return g; });
-      nodes = Array.from({ length: small ? 20 : 34 }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.12, .12), vy: rnd(-.12, .12) }));
-      boxes = Array.from({ length: small ? 6 : 10 }, () => ({ x: rnd(0, W), y: rnd(0, H), w: rnd(60, 220), h: rnd(40, 150), r: rnd(-.4, .4), vr: rnd(-.001, .001), vy: rnd(-.08, -.02), z: rnd(.4, 1) }));
-      orbs = Array.from({ length: small ? 9 : 15 }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(18, 110), vy: rnd(-.18, -.04), ph: rnd(0, 6.28) }));
-      cells = Array.from({ length: 12 }, () => ({ r: Math.floor(rnd(0, 30)), c: Math.floor(rnd(0, 8)), ph: rnd(0, 6.28) }));
+      small = W < 768;
+      // constellation drifts inside the outer bands only
+      nodes = Array.from({ length: small ? 7 : 11 }, () => {
+        const side = Math.random() < .5;
+        return { x: side ? rnd(0, W * .2) : rnd(W * .8, W), y: rnd(0, H), vx: rnd(-.02, .02), vy: rnd(-.02, .02) };
+      });
+      boxes = Array.from({ length: small ? 2 : 4 }, (_, i) => ({ x: i % 2 ? rnd(W * .82, W * .95) : rnd(W * .05, W * .18), y: rnd(0, H), w: rnd(60, 150), h: rnd(40, 100), r: rnd(-.2, .2), vy: rnd(-.03, -.01) }));
+      orbs = Array.from({ length: small ? 3 : 5 }, (_, i) => ({ x: i % 2 ? rnd(W * .8, W) : rnd(0, W * .2), y: rnd(0, H), r: rnd(40, 120), vy: rnd(-.05, -.015), ph: rnd(0, 6.28) }));
+      cells = Array.from({ length: 5 }, () => ({ r: Math.floor(rnd(0, 30)), c: Math.random() < .5 ? 0 : 7, ph: rnd(0, 6.28) }));
     }
     function resize() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -586,73 +609,77 @@
       init(); api.dirty = true;
     }
 
-    function cpp(w, acc, ink, dt) {            // memory nodes over an address grid
-      const gs = 64, off = (t * 4) % gs;
-      ctx.strokeStyle = rgba(ink, .03 * w); ctx.lineWidth = 1; ctx.beginPath();
-      for (let x = -off; x < W; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-      for (let y = -off; y < H; y += gs) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    function grid(ink, w, gs) {
+      ctx.strokeStyle = rgba(ink, .022 * w); ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = gs; x < W; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (let y = gs; y < H; y += gs) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
       ctx.stroke();
+    }
+    function cpp(w, acc, ink, dt) {            // still grid + a sparse, slow constellation
+      grid(ink, w, 72);
       for (const n of nodes) { n.x += n.vx * dt; n.y += n.vy * dt; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; }
+      ctx.lineWidth = 1;
       for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
         const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 170) { ctx.strokeStyle = rgba(acc, (1 - d / 170) * .18 * w); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        if (d < 190) { ctx.strokeStyle = rgba(acc, (1 - d / 190) * .03 * w); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
       }
-      ctx.fillStyle = rgba(acc, .5 * w);
-      for (const n of nodes) ctx.fillRect(n.x - 1.5, n.y - 1.5, 3, 3);
+      ctx.fillStyle = rgba(acc, .03 * w);
+      for (const n of nodes) ctx.fillRect(n.x - 1, n.y - 1, 2, 2);
     }
-    function web(w, acc, ink, dt) {            // drifting layout boxes
-      ctx.lineWidth = 1; ctx.font = '10px "JetBrains Mono", monospace';
+    function web(w, acc, ink, dt) {            // a few faint layout boxes at the edges
+      ctx.lineWidth = 1;
       for (const b of boxes) {
-        b.r += b.vr * dt; b.y += b.vy * dt; if (b.y + b.h < -40) { b.y = H + 40; b.x = rnd(0, W); }
+        b.y += b.vy * dt; if (b.y + b.h < -40) b.y = H + 40;
         ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
-        ctx.strokeStyle = rgba(acc, .16 * w * b.z); ctx.setLineDash([4, 6]); ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.setLineDash([]);
-        ctx.fillStyle = rgba(ink, .18 * w * b.z); ctx.fillText('div', -b.w / 2 + 6, -b.h / 2 - 6);
+        ctx.strokeStyle = rgba(acc, .028 * w); ctx.setLineDash([4, 6]); ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.setLineDash([]);
         ctx.restore();
       }
     }
-    function js(w, acc) {                      // slow event waves with sparks
-      for (let i = 0; i < 3; i++) {
-        const base = H * (.32 + i * .17), amp = 50 + i * 22, f = .0035 + i * .0012, sp = .3 + i * .15;
+    function js(w, acc) {                      // two slow, faint waves
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 2; i++) {
+        const base = H * (.2 + i * .62), amp = 26 + i * 10, f = .003 + i * .001, sp = .12 + i * .05;
         const Y = x => base + Math.sin(x * f + t * sp + i) * amp;
-        ctx.strokeStyle = rgba(acc, .12 * w); ctx.lineWidth = 1; ctx.beginPath();
+        ctx.strokeStyle = rgba(acc, .028 * w); ctx.beginPath();
         for (let x = 0; x <= W; x += 14) x ? ctx.lineTo(x, Y(x)) : ctx.moveTo(x, Y(x));
         ctx.stroke();
-        for (let s = 0; s < 4; s++) {
-          const x = (t * (50 + i * 18) + s * W / 4) % W, y = Y(x);
-          ctx.fillStyle = rgba(acc, .1 * w); ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill();
-          ctx.fillStyle = rgba(acc, .7 * w); ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.283); ctx.fill();
-        }
+        const x = (t * (14 + i * 6) + i * W / 2) % W;
+        ctx.fillStyle = rgba(acc, .03 * w); ctx.beginPath(); ctx.arc(x, Y(x), 1.6, 0, 6.283); ctx.fill();
       }
     }
-    function sql(w, acc, ink) {                // gently scrolling table rows
-      const rh = 46, cw = W / 8, off = (t * 8) % rh, span = H + rh;
-      ctx.strokeStyle = rgba(ink, .05 * w); ctx.lineWidth = 1; ctx.beginPath();
-      for (let y = -off; y < H; y += rh) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-      for (let x = cw; x < W; x += cw) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    function sql(w, acc, ink) {                // faint still rows, a few softly breathing edge cells
+      const rh = 54, cw = W / 8;
+      ctx.strokeStyle = rgba(ink, .02 * w); ctx.lineWidth = 1; ctx.beginPath();
+      for (let y = rh; y < H; y += rh) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.moveTo(cw, 0); ctx.lineTo(cw, H); ctx.moveTo(W - cw, 0); ctx.lineTo(W - cw, H);
       ctx.stroke();
       for (const c of cells) {
-        const y = (((c.r * rh - off) % span) + span) % span - rh;
-        ctx.fillStyle = rgba(acc, (.5 + .5 * Math.sin(t * 1 + c.ph)) * .13 * w); ctx.fillRect(c.c * cw + 1, y + 1, cw - 2, rh - 2);
+        ctx.fillStyle = rgba(acc, (.5 + .5 * Math.sin(t * .4 + c.ph)) * .03 * w);
+        ctx.fillRect(c.c * cw + 1, c.r * rh + 1, cw - 2, rh - 2);
       }
     }
-    function py(w, acc, ink, dt) {             // golden bokeh + serpentine ribbon
+    function py(w, acc, ink, dt) {             // a few soft golden glows at the edges
       for (const o of orbs) {
-        o.y += o.vy * dt; if (o.y + o.r < 0) { o.y = H + o.r; o.x = rnd(0, W); }
-        const x = o.x + Math.sin(t * .3 + o.ph) * 20;
+        o.y += o.vy * dt; if (o.y + o.r < 0) o.y = H + o.r;
+        const x = o.x + Math.sin(t * .15 + o.ph) * 10;
         const g = ctx.createRadialGradient(x, o.y, 0, x, o.y, o.r);
-        g.addColorStop(0, rgba(acc, .2 * w)); g.addColorStop(1, rgba(acc, 0));
+        g.addColorStop(0, rgba(acc, .03 * w)); g.addColorStop(1, rgba(acc, 0));
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, o.y, o.r, 0, 6.283); ctx.fill();
-      }
-      for (let s = 0; s < 2; s++) {
-        ctx.strokeStyle = rgba(s ? acc : ink, (s ? .24 : .08) * w); ctx.lineWidth = s ? 1.3 : 1; ctx.beginPath();
-        for (let x = 0; x <= W; x += 12) {
-          const y = H * .64 + Math.sin(x * .006 + t * .35 + s * Math.PI) * 46 * Math.sin(x * .0016 + t * .15);
-          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        }
-        ctx.stroke();
       }
     }
     const LAYERS = [cpp, web, js, sql, py];
+
+    function tokens(k, w, acc) {               // barely-there words, breathing in place
+      const spots = small ? SPOTS.small : SPOTS.wide;
+      ctx.font = `${small ? 12 : 13}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      spots.forEach(([fx, fy], i) => {
+        const word = TOKENS[k][i]; if (!word) return;
+        const a = (.05 + Math.sin(t * .25 + i * 1.7 + k) * .01) * w;     // 0.04 – 0.06
+        ctx.fillStyle = rgba(acc, a);
+        ctx.fillText(word, fx * W + Math.sin(t * .12 + i) * 5, fy * H + Math.cos(t * .1 + i * 2) * 4);
+      });
+    }
 
     const api = {
       dirty: true,
@@ -662,26 +689,14 @@
         api.dirty = false;
         const step = reduced ? 0 : dt;
         t += step / 60;
-        mouse.x += (mouse.tx - mouse.x) * .03; mouse.y += (mouse.ty - mouse.y) * .03;
+        mouse.x += (mouse.tx - mouse.x) * .02; mouse.y += (mouse.ty - mouse.y) * .02;
         ctx.clearRect(0, 0, W, H);
         const acc = cur.accent, ink = cur.ink;
         LAYERS.forEach((fn, k) => {
           const w = easeSine(Math.max(0, 1 - Math.abs(p - k)));
           if (w < .01) return;
-          ctx.save(); ctx.translate(mouse.x * 14, mouse.y * 10); fn(w, acc, ink, step); ctx.restore();
+          ctx.save(); ctx.translate(mouse.x * 4, mouse.y * 3); fn(w, acc, ink, step); tokens(k, w, acc); ctx.restore();
         });
-        const lk = Math.round(p);
-        ctx.textAlign = 'center';
-        for (let i = 0; i < glyphs.length; i++) {
-          const g = glyphs[i];
-          g.x += g.vx * step; g.y += g.vy * step * (.6 + g.z);
-          if (g.lang !== lk) g.a -= .012 * (reduced ? 100 : step);
-          else g.a = Math.min(g.max, g.a + .006 * (reduced ? 200 : step));
-          if (g.a <= 0 || g.y < -40) { glyphs[i] = spawnGlyph(g.a <= 0); continue; }
-          ctx.font = `${Math.round(10 + g.z * 8)}px "JetBrains Mono", monospace`;
-          ctx.fillStyle = rgba(acc, g.a * .28 * g.z);
-          ctx.fillText(g.g, g.x + mouse.x * 30 * g.z, g.y + mouse.y * 20 * g.z);
-        }
       },
       resize,
       setVisible(v) { visible = v; api.dirty = true; },
