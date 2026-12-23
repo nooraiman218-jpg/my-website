@@ -192,13 +192,16 @@
 <!-- Floating Glass Pill Navbar (Tailwind CSS) -->
 <header class="fixed top-4 inset-x-0 z-50 px-4">
   <nav aria-label="Main" class="max-w-4xl mx-auto flex items-center justify-between px-3 py-2 rounded-full bg-[#080f22]/70 backdrop-blur-xl border border-white/15 shadow-2xl">
-    <a href="#cpp" class="pl-2 font-mono text-xs tracking-widest uppercase text-white">
+    <a href="#cpp" data-slide="0" class="pl-2 font-mono text-xs tracking-widest uppercase text-white">
       &lt;/&gt; <span class="text-[#9eb9e8]">Code</span>
     </a>
 
     <div class="hidden md:flex items-center gap-1 text-xs text-slate-300">
-      <a href="#cpp" data-nav="cpp" class="px-3 py-1.5 rounded-full hover:text-white transition">C++</a>
-      <a href="#python" data-nav="python" class="px-3 py-1.5 rounded-full hover:text-white transition">Python</a>
+      <a href="#cpp" data-nav="cpp" data-slide="0" class="px-3 py-1.5 rounded-full hover:text-white transition">C++</a>
+      <a href="#html" data-nav="html" data-slide="1" class="px-3 py-1.5 rounded-full hover:text-white transition">HTML</a>
+      <a href="#js" data-nav="js" data-slide="2" class="px-3 py-1.5 rounded-full hover:text-white transition">JS</a>
+      <a href="#sql" data-nav="sql" data-slide="3" class="px-3 py-1.5 rounded-full hover:text-white transition">SQL</a>
+      <a href="#python" data-nav="python" data-slide="4" class="px-3 py-1.5 rounded-full hover:text-white transition">Python</a>
       <a href="#roadmap" data-nav="roadmap" class="px-3 py-1.5 rounded-full hover:text-white transition">Roadmap</a>
       <a href="#info" data-nav="info" class="px-3 py-1.5 rounded-full hover:text-white transition">Info</a>
     </div>
@@ -212,8 +215,11 @@
   </nav>
   <!-- phone menu, opened by ≡ -->
   <div id="mobileMenu" class="md:hidden max-w-4xl mx-auto mt-2 p-2 rounded-3xl bg-[#080f22]/85 backdrop-blur-xl border border-white/15 shadow-2xl text-sm text-slate-300 flex flex-col opacity-0 invisible -translate-y-1 transition duration-500">
-    <a href="#cpp" data-nav="cpp" class="px-4 py-3 rounded-2xl hover:text-white transition">C++</a>
-    <a href="#python" data-nav="python" class="px-4 py-3 rounded-2xl hover:text-white transition">Python</a>
+    <a href="#cpp" data-nav="cpp" data-slide="0" class="px-4 py-3 rounded-2xl hover:text-white transition">C++</a>
+    <a href="#html" data-nav="html" data-slide="1" class="px-4 py-3 rounded-2xl hover:text-white transition">HTML</a>
+    <a href="#js" data-nav="js" data-slide="2" class="px-4 py-3 rounded-2xl hover:text-white transition">JS</a>
+    <a href="#sql" data-nav="sql" data-slide="3" class="px-4 py-3 rounded-2xl hover:text-white transition">SQL</a>
+    <a href="#python" data-nav="python" data-slide="4" class="px-4 py-3 rounded-2xl hover:text-white transition">Python</a>
     <a href="#roadmap" data-nav="roadmap" class="px-4 py-3 rounded-2xl hover:text-white transition">Roadmap</a>
     <a href="#info" data-nav="info" class="px-4 py-3 rounded-2xl hover:text-white transition">Info</a>
   </div>
@@ -465,7 +471,7 @@
     const mid = innerHeight * .5, foot = $('#info');
     const on = foot.getBoundingClientRect().top < innerHeight - 40 ? 'info' : book.getBoundingClientRect().top < mid ? ''
              : $('#roadmap').getBoundingClientRect().top < mid ? 'roadmap'
-             : Math.round(target) === 0 ? 'cpp' : Math.round(target) === N - 1 ? 'python' : '';
+             : ['cpp', 'html', 'js', 'sql', 'python'][Math.round(target)] || '';
     if (on !== navOn) {
       navOn = on;
       $$('[data-nav]').forEach(a => { const y = a.dataset.nav === on; a.classList.toggle('bg-white/10', y); a.classList.toggle('text-white', y);
@@ -692,10 +698,10 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('header a')) setMenu(false);
-    const slideLink = e.target.closest('a[href="#cpp"], a[href="#python"]');
+    const slideLink = e.target.closest('a[data-slide]');
     if (slideLink) {
       e.preventDefault();
-      glideTo(top0 + (slideLink.getAttribute('href') === '#cpp' ? 0 : N - 1) * unit);
+      glideTo(top0 + Number(slideLink.dataset.slide) * unit);
       history.replaceState(null, '', slideLink.getAttribute('href')); return;
     }
     const dot = e.target.closest('[data-to]');
